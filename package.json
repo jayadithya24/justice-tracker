@@ -1,0 +1,9 @@
+{
+  "devDependencies": {
+    "tailwindcss": "^4.2.1"
+  },
+  "dependencies": {
+    "mongodb": "^7.1.0",
+    "mongoose": "^9.2.3"
+  }
+}
