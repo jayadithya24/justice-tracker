@@ -8,13 +8,11 @@ const authRoutes = require('./routes/auth');
 const caseRoutes = require('./routes/cases');
 const complaintRoutes = require('./routes/complaints');
 const budgetRoutes = require('./routes/budget');
-// const adminRoutes = require('./routes/admin');
-// const analyticsRoutes = require('./routes/analytics');
 
 // Load environment variables
 dotenv.config();
 
-// Check if MONGODB_URI is defined
+// Validate environment variable
 if (!process.env.MONGODB_URI) {
   console.error('❌ MONGODB_URI is not defined in .env file');
   process.exit(1);
@@ -35,39 +33,49 @@ const connectDB = async () => {
     try {
       console.log('🔄 Step 1: Initializing MongoDB connection...');
       console.log('📋 Step 2: Validating connection URI...');
-      console.log('📡 Using URI:', process.env.MONGODB_URI);
-      console.log('📝 Database name:', process.env.MONGODB_URI.split('/').pop().split('?')[0]);
-      
+
+      // Mask credentials before logging
+      const maskedURI = process.env.MONGODB_URI.replace(
+        /\/\/(.*?):(.*?)@/,
+        '//*****:*****@'
+      );
+
+      console.log('📡 Using URI:', maskedURI);
+
+      // Extract database name safely
+      const dbNameMatch = process.env.MONGODB_URI.match(/\/([^/?]+)(\?|$)/);
+      const dbName = dbNameMatch ? dbNameMatch[1] : 'Unknown';
+
+      console.log('📝 Database name:', dbName);
       console.log('⏳ Step 3: Attempting to connect to MongoDB cluster...');
+
       const connection = await mongoose.connect(process.env.MONGODB_URI, {
-        useNewUrlParser: true,
-        useUnifiedTopology: true,
         serverSelectionTimeoutMS: 15000,
         socketTimeoutMS: 45000,
-        retryWrites: true,
-        w: 'majority',
       });
-      
+
       console.log('✅ Step 4: Connection successful!');
       console.log('📊 Connection details:');
       console.log('   - Host:', connection.connection.host);
       console.log('   - Database:', connection.connection.name);
-      console.log('   - State:', connection.connection.readyState === 1 ? 'Connected' : 'Disconnected');
+      console.log(
+        '   - State:',
+        connection.connection.readyState === 1 ? 'Connected' : 'Disconnected'
+      );
       console.log('✨ MongoDB Connected Successfully\n');
-      
+
       return true;
     } catch (err) {
       retries++;
       console.error(`❌ Connection attempt ${retries}/${maxRetries} failed`);
       console.error('📌 Error Message:', err.message);
-      console.error('🔍 Error Code:', err.code);
-      
+
       if (retries < maxRetries) {
-        console.log(`⏱️  Retrying in 5 seconds...\n`);
+        console.log('⏱️ Retrying in 5 seconds...\n');
         await new Promise(resolve => setTimeout(resolve, 5000));
         return attemptConnection();
       } else {
-        console.error('\n❌ All connection attempts failed. Exiting...');
+        console.error('❌ All connection attempts failed. Exiting...');
         process.exit(1);
       }
     }
@@ -80,19 +88,20 @@ connectDB();
 
 // Test route
 app.get('/', (req, res) => {
-  res.json({ 
+  res.json({
     message: 'JusticeTrack API is running',
     status: 'OK',
-    timestamp: new Date().toISOString()
+    timestamp: new Date().toISOString(),
   });
 });
 
 // Health check route
 app.get('/health', (req, res) => {
-  res.json({ 
-    status: 'OK', 
-    mongodb: mongoose.connection.readyState === 1 ? 'connected' : 'disconnected',
-    timestamp: new Date().toISOString() 
+  res.json({
+    status: 'OK',
+    mongodb:
+      mongoose.connection.readyState === 1 ? 'connected' : 'disconnected',
+    timestamp: new Date().toISOString(),
   });
 });
 
@@ -110,7 +119,7 @@ const server = app.listen(PORT, () => {
   console.log(`💚 Health check: http://localhost:${PORT}/health`);
 });
 
-// Handle graceful shutdown
+// Graceful shutdown
 process.on('SIGTERM', () => {
   console.log('SIGTERM signal received: closing HTTP server');
   server.close(() => {

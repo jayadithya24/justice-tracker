@@ -37,7 +37,7 @@ const Register = () => {
     const success = await register(userData);
     
     if (success) {
-      navigate('/');
+      navigate('/login');
     }
     
     setLoading(false);
